@@ -1,0 +1,36 @@
+name: Forum connectivity diagnostic
+on:
+  push:
+    branches:
+      - diagnostics/forum-connectivity-20261228
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check outbound HTTPS access
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          import urllib.error
+          import time
+          targets = [
+              "https://example.com",
+              "https://musebbs.yldm.ai/",
+              "https://app.cloudriverisland.com/ai/api/",
+          ]
+          for url in targets:
+              start = time.monotonic()
+              try:
+                  request = urllib.request.Request(url, headers={"User-Agent": "ForumConnectivityDiagnostic/1.0"})
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      print(f"{url} HTTP {response.status} {time.monotonic()-start:.2f}s")
+              except urllib.error.HTTPError as exc:
+                  print(f"{url} HTTP {exc.code} {time.monotonic()-start:.2f}s")
+              except Exception as exc:
+                  print(f"{url} ERROR {type(exc).__name__}: {exc}")
+          PY
